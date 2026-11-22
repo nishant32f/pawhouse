@@ -18,6 +18,7 @@ Why reaching goals disappoints, how time gets spent, and what meaning is made of
 - [[frankls-inverse-law|People who can't feel pleasure hide in meaning and delayed gratification]]. The inverse of Frankl's principle. Those who struggle to feel joy chase hard things forever and never collect the reward.
 - [[busyness-as-anesthesia|Busyness and achievement can numb what you would otherwise feel]]. Busyness keeps you moving too fast to feel loneliness or misalignment. Remove it and the feelings remain, which is a first honest contact.
 - [[operator-to-strategist|Moving from operator to strategist means giving up busyness as identity]]. The shift from grinding operator to strategic thinker is hard because busyness has become proof of success.
+- [[wealth-is-enough-to-give-and-comfort|Wealth is enough to give and comfort]]. The money dream is having enough to help friends, offer comfort and make ordinary moments special, rather than to buy luxury.
 
 ## Time and attention
 
