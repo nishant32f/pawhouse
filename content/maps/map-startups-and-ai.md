@@ -36,6 +36,7 @@ Ambition in the AI era, running teams, building companies and building wealth.
 - [[ideation|Good startup ideas come from living in the future]]. Start from users who urgently need something, live in the future and build what is missing, and test the problem against five criteria.
 - [[startup-blindness|Ignorance of obstacles is what lets founders start]]. Ignorance is the best antidote to schlep blindness, and asking what problem you wish someone would solve for you finds the rest.
 - [[excellence-is-capacity-to-take-pain|Excellence is the capacity to take pain]]. Pain tolerance sets how large a problem you can take on, but numbness and fragility are both failure modes.
+- [[deliberate-slack-keeps-capacity-for-opportunity|Deliberate slack keeps capacity for shocks and opportunities]]. An AI-generated Gemini response argues for keeping capacity uncommitted so surprises and rare opportunities do not collide with a full workload.
 
 ## Career and wealth
 
