@@ -38,8 +38,8 @@
     "skills/note-taking/obsidian/references/initial-vault-porting.md": "82198702619e8836757009383a12308dd2a69e61a3771774a78cdac38832ab43",
     "skills/note-taking/ai-x-digest/references/digest-index-hierarchy.md": "1e1afcfd8814c86085ffa7086a394cf45f2bf899649d70960183a924e012fbd1",
     "skills/note-taking/ai-x-digest/scripts/digest_common.py": "31215cf750ab59b69b3cd4c283d575ce4497c963ebefc17fe40258482f52f625",
-    "skills/note-taking/ai-x-digest/scripts/digest_collect.py": "99f30229f9aa4e8043b6f46445af376d3c856da93337bbab6fca32d65ae5344b",
-    "skills/note-taking/ai-x-digest/scripts/digest_extract.py": "1b8aef3b016d8573d2c5b2765f735f09f3635377b827265c80fa25cf3a25b3ca",
+    "skills/note-taking/ai-x-digest/scripts/digest_collect.py": "9aad19437d0a08d0b13fe1fad38b76f819656409d53527fbf05e793e11aed2fd",
+    "skills/note-taking/ai-x-digest/scripts/digest_extract.py": "a2b73909e270d11903e307a6742e206fca5d2ba9264ba47d4a02a6a38a31f8f6",
     "skills/note-taking/ai-x-digest/scripts/digest_stage.py": "b5df502936bc07f2374297c22b31c602fecba143546fc2d18d5778685e492204",
     "skills/note-taking/ai-x-digest/scripts/digest_feeds.json": "d16013cdb710ac333272ed88dddf01be1440cc1678919fd84dc71b0b90396774"
   }

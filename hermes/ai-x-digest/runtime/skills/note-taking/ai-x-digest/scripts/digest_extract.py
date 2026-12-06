@@ -300,11 +300,11 @@ def _sentence(text: str, chooser: random.Random) -> Optional[str]:
 # Entry point ---------------------------------------------------------------------------------
 
 def extract(layout: common.Layout, selection: dict, x_posts: Dict[str, dict],
-            fetch: Callable[..., bytes] = common.http_get) -> str:
+            fetch: Optional[Callable[..., bytes]] = None) -> str:
     """Write extracts.json and return the block printed for the write session."""
     stories = selection["stories"]
     per_story = min(common.EXTRACT_CHARS, common.EXTRACTS_TOTAL_CHARS // max(1, len(stories)))
-    extractor = Extractor(fetch, x_posts)
+    extractor = Extractor(fetch or common.http_get, x_posts)
     records = []
     out = [f"# Sources for the selected stories, {layout.date}", ""]
     for story in stories:

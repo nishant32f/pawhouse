@@ -375,8 +375,8 @@ def novelty(mirror: Path) -> List[str]:
 # Entry point ---------------------------------------------------------------------------------
 
 def collect(layout: common.Layout, x_results: Dict[str, dict], now: datetime,
-            fetch: Callable[..., bytes] = common.http_get,
-            resolve: Callable[[str], Optional[str]] = common.redirect_target,
+            fetch: Optional[Callable[..., bytes]] = None,
+            resolve: Optional[Callable[[str], Optional[str]]] = None,
             config: Optional[dict] = None) -> Tuple[str, int]:
     """Collect every source, write collection.json and return the printed block and exit code.
 
@@ -384,7 +384,7 @@ def collect(layout: common.Layout, x_results: Dict[str, dict], now: datetime,
     """
     config = config or json.loads(CONFIG.read_text(encoding="utf-8"))
     window = common.news_window(layout.mirror, now)
-    collector = Collector(window, fetch, resolve)
+    collector = Collector(window, fetch or common.http_get, resolve or common.redirect_target)
 
     x_sources = [("home", config["x"]["home"])] + [(s["name"], s) for s in config["x"]["searches"]]
     for name, settings in x_sources:
