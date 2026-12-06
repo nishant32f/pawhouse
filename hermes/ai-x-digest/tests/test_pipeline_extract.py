@@ -1,3 +1,5 @@
+from contextlib import redirect_stdout
+import io
 import json
 import os
 from pathlib import Path
@@ -197,6 +199,30 @@ class ExtractTest(unittest.TestCase):
         message = str(raised.exception)
         self.assertIn("date must be 2026-12-06", message)
         self.assertIn("lowercase hyphenated slug", message)
+
+    def test_check_command_lists_problems_then_accepts_the_fix(self):
+        layout = make_layout()
+        args = ["--check", "--date", "2026-12-06", "--staging", str(layout.staging), "--mirror", str(layout.mirror)]
+        layout.selection.write_text(json.dumps({"date": "2026-12-06", "stories": [{"id": "Bad ID"}]}))
+        with redirect_stdout(io.StringIO()) as out:
+            self.assertEqual(extract.main(args), 1)
+        self.assertIn("fix these and run the same command again", out.getvalue())
+        self.assertIn("- stories[0].id must be a lowercase hyphenated slug", out.getvalue())
+        layout.selection.write_text(json.dumps(selection([story("one", ["https://a.example/"])])))
+        with redirect_stdout(io.StringIO()) as out:
+            self.assertEqual(extract.main(args), 0)
+        self.assertIn("selection.json is accepted.", out.getvalue())
+
+    def test_check_command_reports_a_missing_or_unsafe_selection(self):
+        layout = make_layout()
+        args = ["--check", "--date", "2026-12-06", "--staging", str(layout.staging), "--mirror", str(layout.mirror)]
+        with redirect_stdout(io.StringIO()) as out:
+            self.assertEqual(extract.main(args), 1)
+        self.assertIn("could not be read", out.getvalue())
+        os.symlink(layout.staging / "elsewhere.json", layout.selection)
+        with redirect_stdout(io.StringIO()) as out:
+            self.assertEqual(extract.main(args), 1)
+        self.assertIn("could not be read", out.getvalue())
 
     def test_selection_notes_are_printed_with_the_story(self):
         chosen = story("noted", ["https://news.example/ok"])

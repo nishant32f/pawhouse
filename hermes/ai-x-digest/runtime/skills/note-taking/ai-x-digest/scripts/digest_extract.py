@@ -1,9 +1,11 @@
 """Fetch capped extracts of the selected sources and pick Telegram quote candidates.
 
 The caller supplies X posts (bird JSON) so this module never handles X credentials.
+Run as a command with --check, it checks selection.json the way the write job will.
 """
 from __future__ import annotations
 
+import argparse
 from datetime import date as Date
 from html.parser import HTMLParser
 import json
@@ -31,7 +33,9 @@ ARXIV_ABS = re.compile(r"^/(?:abs|pdf)/(\d{4}\.\d{4,5})(?:v\d+)?(?:\.pdf)?$")
 
 
 class SelectionError(Exception):
-    pass
+    def __init__(self, problems: List[str]):
+        super().__init__("; ".join(problems))
+        self.problems = problems
 
 
 def load_selection(layout: common.Layout) -> dict:
@@ -41,10 +45,10 @@ def load_selection(layout: common.Layout) -> dict:
     try:
         data = json.loads(common.read_regular(layout.selection, common.SELECTION_MAX_BYTES))
     except ValueError as error:
-        raise SelectionError(f"selection.json is not JSON: {error}") from None
+        raise SelectionError([f"selection.json is not JSON: {error}"]) from None
     problems = selection_problems(data, layout.date)
     if problems:
-        raise SelectionError("; ".join(problems))
+        raise SelectionError(problems)
     return data
 
 
@@ -326,3 +330,38 @@ def extract(layout: common.Layout, selection: dict, x_posts: Dict[str, dict],
     out += [f"- {q['note']}: {common.neutralize(q['sentence'])}" for q in quotes]
     common.write_json(layout.extracts, {"date": layout.date, "stories": records, "quotes": quotes})
     return "\n".join(out) + "\n"
+
+
+def check(staging: Path, mirror: Path, date: str, test: bool = False) -> List[str]:
+    """Problems the write job would refuse selection.json for; empty when it is accepted."""
+    try:
+        load_selection(common.Layout(staging, mirror, date, test=test))
+    except SelectionError as error:
+        return error.problems
+    except (common.UnsafePath, OSError, UnicodeDecodeError) as error:
+        return [f"selection.json could not be read: {error}"]
+    return []
+
+
+def main(argv: Optional[List[str]] = None) -> int:
+    parser = argparse.ArgumentParser(description="Check selection.json before the write job reads it.")
+    parser.add_argument("--check", action="store_true", required=True)
+    parser.add_argument("--date", required=True)
+    parser.add_argument("--test", action="store_true", help="check work/test-D")
+    parser.add_argument("--staging", type=Path, default=Path("/outbox/digest-staging"))
+    parser.add_argument("--mirror", type=Path, default=Path("/vault-mirror"))
+    args = parser.parse_args(argv)
+    if not re.fullmatch(r"\d{4}-\d{2}-\d{2}", args.date):
+        parser.error("--date must be YYYY-MM-DD")
+    problems = check(args.staging, args.mirror, args.date, test=args.test)
+    if problems:
+        print("selection.json was refused; fix these and run the same command again:")
+        for problem in problems:
+            print(f"- {problem}")
+        return 1
+    print("selection.json is accepted.")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

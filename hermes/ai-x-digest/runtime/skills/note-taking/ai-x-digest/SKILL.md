@@ -70,7 +70,7 @@ Each normal edition carries this section on top of the main selection.
 }
 ```
 
-`id` is a lowercase hyphenated slug. `category` is one of `official releases`, `repositories`, `builder reports`, `research`, `verification, review and security`. `placement` is `lead` (exactly one), `supporting` or `brief`. `urls` lists 1 to 4 primary sources, original documents first; use the candidate's URL and add the X post URL when the post itself is evidence. `headline`, `event_date` and `note` are optional, each at most 300 characters. A no-news day is `{"date": "D", "noNews": true, "reason": "..."}`.
+`id` is a lowercase hyphenated slug. `category` is one of `official releases`, `repositories`, `builder reports`, `research`, `verification, review and security`. `placement` is `lead` (exactly one), `supporting` or `brief`. `urls` lists 1 to 4 primary sources, original documents first; use the candidate's URL and add the X post URL when the post itself is evidence. `headline`, `event_date` and `note` are optional, each at most 300 characters. A no-news day is `{"date": "D", "noNews": true, "reason": "..."}`. After writing, run the check command the script output names; it applies the write job's rules and lists any problems.
 
 ## Writing rules
 
