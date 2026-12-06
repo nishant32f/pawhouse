@@ -25,6 +25,7 @@ MAX_URLS = 4
 IMAGE_HEAD_BYTES = 64 * 1024
 QUOTE_COUNT = 8
 QUOTE_MIN, QUOTE_MAX = 40, 220
+OPTIONAL_TEXT = ("headline", "event_date", "note")
 ARXIV_ABS = re.compile(r"^/(?:abs|pdf)/(\d{4}\.\d{4,5})(?:v\d+)?(?:\.pdf)?$")
 
 
@@ -77,6 +78,9 @@ def selection_problems(data, date: str) -> List[str]:
         if (not isinstance(urls, list) or not 1 <= len(urls) <= MAX_URLS
                 or not all(isinstance(u, str) and u.startswith(("https://", "http://")) and len(u) < 600 for u in urls)):
             problems.append(f"{where}.urls must list 1 to {MAX_URLS} http(s) URLs")
+        for key in OPTIONAL_TEXT:
+            if key in story and (not isinstance(story[key], str) or len(story[key]) > 300):
+                problems.append(f"{where}.{key} must be text of at most 300 characters")
     if sum(1 for s in stories if isinstance(s, dict) and s.get("placement") == "lead") != 1:
         problems.append("exactly one story must have placement lead")
     return problems
@@ -306,6 +310,7 @@ def extract(layout: common.Layout, selection: dict, x_posts: Dict[str, dict],
     for story in stories:
         budget = per_story
         out.append(f"## {story['id']} ({story['placement']}, {story['category']})")
+        out += [f"{key.replace('_', ' ')}: {common.compact(story[key], 300)}" for key in OPTIONAL_TEXT if story.get(key)]
         record = {"id": story["id"], "sources": [], "failed": []}
         for url in story["urls"]:
             if budget < 200:

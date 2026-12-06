@@ -48,14 +48,14 @@ class InstallRecoveryTest(unittest.TestCase):
                 self.assertFalse(receipt['files']['skills/note-taking/unslop/SKILL.md']['existed'])
 
 
-    def test_complete_install_matches_all_eleven_reviewed_files(self):
+    def test_complete_install_matches_all_sixteen_reviewed_files(self):
         package = Path(__file__).resolve().parents[1]
         manifest = json.loads((package / 'runtime-manifest.json').read_text())
         with tempfile.TemporaryDirectory() as tmp:
             home = Path(tmp)
             with patch('sys.argv', ['install.py', '--hermes-home', str(home)]), redirect_stdout(io.StringIO()):
                 installer.main()
-            self.assertEqual(len(manifest['files']), 11)
+            self.assertEqual(len(manifest['files']), 16)
             for relative in manifest['files']:
                 self.assertEqual(hashlib.sha256((home / relative).read_bytes()).hexdigest(), manifest['sha256'][relative])
             receipt = json.loads(next(home.glob('backups/*/receipt.json')).read_text())

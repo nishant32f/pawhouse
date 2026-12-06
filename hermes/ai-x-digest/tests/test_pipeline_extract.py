@@ -198,6 +198,15 @@ class ExtractTest(unittest.TestCase):
         self.assertIn("date must be 2026-12-06", message)
         self.assertIn("lowercase hyphenated slug", message)
 
+    def test_selection_notes_are_printed_with_the_story(self):
+        chosen = story("noted", ["https://news.example/ok"])
+        chosen.update({"headline": "Lab ships a model", "event_date": "2026-12-05", "note": "Catch-up from Friday"})
+        layout = make_layout()
+        text = extract.extract(layout, selection([chosen]), {}, fetch=FakeWeb({"https://news.example/ok": article("Fine", 300)}))
+        self.assertIn("headline: Lab ships a model", text)
+        self.assertIn("event date: 2026-12-05", text)
+        self.assertIn("note: Catch-up from Friday", text)
+
     def test_no_news_selection_is_valid(self):
         self.assertEqual(extract.selection_problems({"date": "2026-12-06", "noNews": True}, "2026-12-06"), [])
 

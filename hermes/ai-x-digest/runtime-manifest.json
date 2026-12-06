@@ -11,7 +11,12 @@
     "skills/note-taking/obsidian/references/vault-operating-map.md",
     "skills/note-taking/obsidian/references/vault-cleanup-and-republish.md",
     "skills/note-taking/obsidian/references/initial-vault-porting.md",
-    "skills/note-taking/ai-x-digest/references/digest-index-hierarchy.md"
+    "skills/note-taking/ai-x-digest/references/digest-index-hierarchy.md",
+    "skills/note-taking/ai-x-digest/scripts/digest_common.py",
+    "skills/note-taking/ai-x-digest/scripts/digest_collect.py",
+    "skills/note-taking/ai-x-digest/scripts/digest_extract.py",
+    "skills/note-taking/ai-x-digest/scripts/digest_stage.py",
+    "skills/note-taking/ai-x-digest/scripts/digest_feeds.json"
   ],
   "sources": {
     "skills/note-taking/obsidian/scripts/story_identity.py": "story_identity.py"
@@ -23,7 +28,7 @@
   "sha256": {
     "skills/note-taking/obsidian/scripts/story_identity.py": "6672bbfd329798ff05f446bdcb20d17b40735a12fc88d9eb22a786b2d8205fff",
     "skills/note-taking/obsidian/scripts/verify-x-ai-digest-format.py": "9ebfd005477d000cb078eda3308b3f0fff3605c01ac71694bb8e0c9091405c29",
-    "skills/note-taking/ai-x-digest/SKILL.md": "5a5e599e9c839edbfb5d7839fb8e19579a4efc0b080907ac5e9bfb14b8bd0bd6",
+    "skills/note-taking/ai-x-digest/SKILL.md": "37f165be043d9bdbc7e4cff6d2f2bc720ac30f2163bbc61a76b61ca74df1177c",
     "skills/note-taking/unslop/SKILL.md": "59932955e3e7a8a171969310d6b27a3fa3cc6abacf2a049dd08366738c337138",
     "skills/note-taking/obsidian/SKILL.md": "98025b521c87649f398d0fdfc89aead8e9e550188364f63a05bd5672c7f870aa",
     "skills/note-taking/obsidian/references/digest-normalization.md": "f9bc8f4c82b07c79770a845dd8615f20d903d1cd5efe2998fe9adf39c3f89080",
@@ -31,6 +36,11 @@
     "skills/note-taking/obsidian/references/vault-operating-map.md": "488a2f1352843be5c830cf50e334fed9076efda7e96ebdb5408360a8c4861a68",
     "skills/note-taking/obsidian/references/vault-cleanup-and-republish.md": "b2d4bc5143ce358ba767500a5bf6b94cc3b51e46a1350eb7d659bd445768f351",
     "skills/note-taking/obsidian/references/initial-vault-porting.md": "82198702619e8836757009383a12308dd2a69e61a3771774a78cdac38832ab43",
-    "skills/note-taking/ai-x-digest/references/digest-index-hierarchy.md": "1e1afcfd8814c86085ffa7086a394cf45f2bf899649d70960183a924e012fbd1"
+    "skills/note-taking/ai-x-digest/references/digest-index-hierarchy.md": "1e1afcfd8814c86085ffa7086a394cf45f2bf899649d70960183a924e012fbd1",
+    "skills/note-taking/ai-x-digest/scripts/digest_common.py": "31215cf750ab59b69b3cd4c283d575ce4497c963ebefc17fe40258482f52f625",
+    "skills/note-taking/ai-x-digest/scripts/digest_collect.py": "99f30229f9aa4e8043b6f46445af376d3c856da93337bbab6fca32d65ae5344b",
+    "skills/note-taking/ai-x-digest/scripts/digest_extract.py": "1b8aef3b016d8573d2c5b2765f735f09f3635377b827265c80fa25cf3a25b3ca",
+    "skills/note-taking/ai-x-digest/scripts/digest_stage.py": "b5df502936bc07f2374297c22b31c602fecba143546fc2d18d5778685e492204",
+    "skills/note-taking/ai-x-digest/scripts/digest_feeds.json": "d16013cdb710ac333272ed88dddf01be1440cc1678919fd84dc71b0b90396774"
   }
 }

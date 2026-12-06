@@ -6,7 +6,7 @@ The private vault keeps one authored Markdown file per day. Story markers give t
 
 ## Discovery and length
 
-The producer checks official releases, repositories, builder reports and research before selecting. It compares the last seven published accepted editions and labels catch-up with the actual event date. Private collection and selection records distinguish failed sources, rejected candidates and no-news outcomes.
+The producer covers five categories before selecting: official releases, repositories, builder reports, research, and verification, review and security. It compares the last seven published accepted editions and labels catch-up with the actual event date. The collection record names failed sources, and a failed source is not a no-news day.
 
 Normal editions aim for 10 to 14 distinct items, plus 3 to 5 in a separate verification, review and security section. V2 permits up to 11 full stories and 8 briefs. Quiet days may be shorter after a second discovery pass. The lead targets 140 to 200 words, supporting stories 70 to 120, and briefs 25 to 45. Hard limits remain 220 and 85. Legacy and v1 checks remain unchanged.
 
@@ -24,7 +24,17 @@ The shared scoped publisher validates the accepted private request before accept
 
 ## Curator and publisher split
 
-Hermes runs in a Lima VM on Pluto, set up by skyw-selfhost. Its `digest` profile is a curator only. It collects, drafts, applies unslop, reviews and stages one edition in `/outbox/digest-staging/D/`, with the changed indexes, the changed previous note, the review and the Telegram text. It reads X and Karakeep through gateway MCP tools and holds no secrets. It never publishes, writes a request or sends Telegram.
+Hermes runs in a Lima VM on Pluto, set up by skyw-selfhost. Its `digest` profile is a curator only. It never publishes, writes a request or sends Telegram, and its sandbox holds no secrets. Scripts do the mechanical steps and two short model sessions do the judgment:
+
+| Step | Runs | Does |
+| --- | --- | --- |
+| `digest_collect.py` | Pre-run script of the select job, in the VM | Collects X (bird JSON supplied by skyw-selfhost's wrapper), Hacker News, GitHub Trending, arXiv, GitHub advisories, CISA KEV and the feeds in `digest_feeds.json`. Prints one capped candidate list and the stories of the last seven editions, and writes `collection.json`. |
+| `select-prompt.md` | Select session, 08:00 IST | Writes `selection.json` in `/outbox/digest-staging/work/D/`. |
+| `digest_extract.py` | Pre-run script of the write job, in the VM | Fetches capped extracts of only the selected sources, image sizes and Telegram quote candidates. |
+| `write-prompt.md` | Write session, from 08:45 IST | Drafts, applies unslop, writes `edition.md`, `review.md` and `telegram.txt`, and runs `digest_stage.py`. |
+| `digest_stage.py` | In the sandbox | Stages the edition, changed indexes and previous Next link, runs the verifier, story identity and Telegram checks, and writes `READY.json` last. |
+
+While `/outbox/digest-staging/work/TEST` exists, every step uses `test-D` paths and the staging script writes `READY.preview.json` instead of `READY.json`, so nothing is published. The editorial rules live once, in the `ai-x-digest` skill. The pipeline scripts use only the Python standard library. The VM scripts treat sandbox files and fetched pages as untrusted: they accept only public http(s) hosts on every redirect, refuse symlinks in the work folder, and remove phrases that Hermes's cron injection scanner blocks.
 
 A job on macOS, owned by skyw-selfhost, builds the version 2 request, publishes, verifies the reader and writes the status file. Hermes's `main` profile sends that text. Scheduled receipts from this flow stop at `readerverified`. See [the staging contract](contract.md#hermes-curator-staging) and [the operations guide](rollout.md#hermes-vm-curator).
 
@@ -50,7 +60,7 @@ Recovery receipts live under `HERMES_HOME/backups/ai-x-digest-editorial-v2-TIMES
 
 From the repository root, run `python3 -B -m unittest discover -s hermes/ai-x-digest/tests`. The compatibility suite exercises real publication into temporary Git, vault, state, and bare-remote directories. It verifies v2 acceptance, accepted-request retry, malformed and mutated IDs before promotion, isolated helper packaging, checker-phase rollback, and visible archived attribution.
 
-`tests/test_producer_contract.py` checks that the curator prompt and skill name the staging folder, the vault mirror and the sandbox verifier path, and no publish, history, release or delivery command. It does not prove that a scheduled run follows them. The cron job itself is created and tested in skyw-selfhost.
+`tests/test_producer_contract.py` checks that the two prompts and the skill name the staging folder and the sandbox verifier path, stay under their size limits, keep editorial rules out of the prompts, and name no publish, history, release or delivery command. `tests/test_pipeline_*.py` cover the scripts offline. It does not prove that a scheduled run follows them. The cron job itself is created and tested in skyw-selfhost.
 
 `tests/test_editorial_metadata_contract.py` checks the producer's complete Markdown example with the packaged editorial checker. Reader tests cover metadata validation and rendering. This example check does not prove source accuracy or that a scheduled run followed the editorial instructions.
 
