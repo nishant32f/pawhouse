@@ -1,0 +1,501 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Digest Token Efficiency - Plan</title>
+<style>
+  :root { --ink:#1d1d1f; --muted:#5a5a60; --line:#dcdce0; --tint:#f4f4f6; --accent:#2f5d8a; --warn:#fff4e0; --warnink:#7a4b00; }
+  * { box-sizing: border-box; }
+  body { margin:0; font: 16px/1.55 -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif; color:var(--ink); background:#fff; }
+  main { max-width: 46rem; margin: 0 auto; padding: 2rem 1.25rem 4rem; }
+  h1 { font-size: 1.9rem; line-height:1.2; margin: 0 0 .3rem; }
+  h2 { font-size: 1.4rem; margin: 2.6rem 0 .8rem; padding-bottom:.3rem; border-bottom: 2px solid var(--line); }
+  h3 { font-size: 1.12rem; margin: 1.8rem 0 .5rem; color: var(--accent); }
+  h4 { font-size: 1rem; margin: 1.2rem 0 .4rem; }
+  p, li { max-width: 72ch; }
+  code { font: .88em ui-monospace, SFMono-Regular, Menlo, monospace; background: var(--tint); padding: .05em .3em; border-radius: 4px; }
+  table { border-collapse: collapse; width: 100%; font-size: .92rem; }
+  .wide { overflow-x: auto; }
+  th, td { border: 1px solid var(--line); padding: .4rem .55rem; text-align: left; vertical-align: top; }
+  th { background: var(--tint); }
+  nav ul { list-style:none; padding:0; display:flex; flex-wrap:wrap; gap:.4rem .9rem; font-size:.92rem; }
+  nav a, a { color: var(--accent); }
+  .header-date { color: var(--muted); }
+  details { margin: .6rem 0; }
+  details > summary { cursor: pointer; color: var(--muted); }
+  article.unit { border: 1px solid var(--line); border-radius: 8px; padding: .8rem 1rem; margin: .9rem 0; background: #fff; }
+  article.unit h4 { margin-top: 0; }
+  article.ktd { border: 1px solid var(--line); border-radius: 8px; padding: .7rem 1rem; margin: .8rem 0; background: var(--tint); }
+  .callout { background: var(--warn); color: var(--warnink); border-radius: 6px; padding: .5rem .75rem; margin: .5rem 0; }
+  dl.meta { display:grid; grid-template-columns: max-content 1fr; gap:.2rem .9rem; font-size:.9rem; }
+  dl.meta dt { font-weight:600; }
+  dl.fields dt { font-weight:600; margin-top:.5rem; }
+  dl.fields dd { margin-left: 0; }
+  svg text { font: 12px -apple-system, Helvetica, Arial, sans-serif; fill: var(--ink); }
+  footer.composition-signal { margin-top: 3rem; color: var(--muted); font-size: .85rem; border-top:1px solid var(--line); padding-top:.8rem; }
+</style>
+</head>
+<body>
+<main>
+<header>
+  <h1>Digest Token Efficiency - Plan</h1>
+  <p class="header-date"><time datetime="2026-12-06">2026-12-06</time></p>
+</header>
+
+<details>
+  <summary>Document metadata</summary>
+  <dl class="meta">
+    <dt>title</dt><dd>Digest Token Efficiency - Plan</dd>
+    <dt>type</dt><dd>perf</dd>
+    <dt>date</dt><dd>2026-12-06</dd>
+    <dt>artifact_contract</dt><dd>ce-unified-plan/v1</dd>
+    <dt>product_contract_source</dt><dd>ce-plan-bootstrap</dd>
+    <dt>execution</dt><dd>code</dd>
+  </dl>
+</details>
+
+<nav aria-label="Plan sections">
+  <ul>
+    <li><a href="#goal-capsule">Goal Capsule</a></li>
+    <li><a href="#product-contract">Product Contract</a></li>
+    <li><a href="#product-requirements">Requirements</a></li>
+    <li><a href="#planning-contract">Planning Contract</a></li>
+    <li><a href="#implementation-units">Implementation Units</a></li>
+    <li><a href="#verification-contract">Verification Contract</a></li>
+    <li><a href="#definition-of-done">Definition of Done</a></li>
+  </ul>
+</nav>
+
+<section id="goal-capsule">
+  <h2>Goal Capsule</h2>
+  <dl class="fields">
+    <dt>Objective</dt>
+    <dd>Each morning the owner gets a Machine Herald edition of the same shape and quality as today, made by a run that fits comfortably inside a Claude Pro subscription and behaves the same way every day.</dd>
+    <dt>Means</dt>
+    <dd>Scripts do every mechanical step (collection, source extracts, novelty, staging), and two short model sessions do only selection and writing (KTD1, KTD2, KTD3).</dd>
+    <dt>Authority hierarchy</dt>
+    <dd>The owner's decisions in this session, then this plan's Requirements, then KTDs, then unit Approach. Pawhouse's <code>hermes/ai-x-digest/contract.md</code> owns the edition format and does not change.</dd>
+    <dt>Stop conditions</dt>
+    <dd>Stop and report if a requirement can only be met by changing the Mac publisher, the staging contract or the editorial-v2 format. Stop if the X cookies would have to enter the sandbox. Stop before any live action: <code>hermesctl up</code>, <code>env</code>, <code>login</code>, a digest run, a publication, a VM write or a PR merge.</dd>
+    <dt>Execution profile</dt>
+    <dd>Two PRs. PR1 in Pawhouse (pipeline scripts, prompts, manifest). PR2 in skyw-selfhost (cron wiring, VM-side scripts, checks, Pawhouse pin). PR2 opens as a draft pinned to PR1's head commit. The pin moves to PR1's merge commit before PR2 leaves draft.</dd>
+    <dt>Who finishes and ships</dt>
+    <dd>The agent opens PR1 and draft PR2. The owner merges PR1. The pin is then updated and PR2 marked ready. The owner merges PR2 and asks for <code>hermesctl up</code> and the first test-mode run.</dd>
+  </dl>
+</section>
+
+<section id="product-contract">
+  <h2>Product Contract</h2>
+
+  <h3 id="summary">Summary</h3>
+  <p>A pre-run script collects every source in code and hands the model one compact candidate list. A first session picks the stories. A second script fetches only the picked sources. A second session writes, edits and calls one staging script that does the indexes, links, checks and <code>READY.json</code>. The prompts are rewritten as one shorter source of instructions.</p>
+
+  <h3 id="problem-frame">Problem Frame</h3>
+  <p>The last good run, on 4 December 2026, made 41 model calls and 85 tool calls. Its first call sent 34,631 tokens and its last sent 345,966 (<code>agent.log</code>, "API call #N" lines). It sent about 9.8 million tokens in total. Two thirds of the context was raw search and timeline output that never reached the edition. The skills alone were 47,000 characters, sent with every call. Anthropic now blocks the old OAuth route, and the subscription route through the <code>claude-subscription-directsdk</code> plugin draws on a Pro plan's 5-hour window, where one such run would use roughly 40 to 75% of a window. The run also varies day to day because the model decides how much to search.</p>
+
+  <h3 id="key-decisions">Key Decisions</h3>
+  <ul>
+    <li><strong>Every mechanical step moves into scripts.</strong> The model keeps selection, writing, the unslop edit and the Telegram line. (session-settled: user-approved — chosen over keeping the model in charge of collection and staging: the owner asked to codify as much as possible for predictability.) Governs R1, R2, R4, R5.</li>
+    <li><strong>The run splits into a select session and a write session.</strong> (session-settled: user-approved — chosen over one long session: each stage starts with a small context.) Governs R3.</li>
+    <li><strong>The edition format, staging contract and Mac publisher stay unchanged.</strong> (session-settled: user-approved — chosen over redesigning the output: the publisher and reader already work.) Governs R9.</li>
+    <li><strong>A test mode stages without publishing.</strong> (session-settled: user-approved — chosen over measuring with real runs: a real run publishes.) Governs R8.</li>
+    <li><strong>Target of at most 60,000 tokens of context and 15 model calls per run.</strong> (session-settled: user-approved — chosen over no target: makes the result measurable.) Governs R6.</li>
+  </ul>
+
+  <h3 id="product-requirements">Requirements</h3>
+  <h4>Collection and selection</h4>
+  <ul>
+    <li id="r1">R1. Before the model starts, a script collects the five discovery categories (official releases; repositories; builder reports; research; verification, review and security) and gives the model one compact candidate list with a novelty list of the last seven editions.</li>
+    <li id="r2">R2. A collection failure in one source is recorded and the run continues. A failure of every source ends the run as a collection error, never as a no-news day.</li>
+    <li id="r3">R3. Selection and writing run as separate model sessions, and the write session sees only the selection, the extracts of the selected sources, the editorial rules and the result of its one capped fetch (KTD6).</li>
+  </ul>
+  <h4>Writing and staging</h4>
+  <ul>
+    <li id="r4">R4. The model writes only the edition, <code>review.md</code> and <code>telegram.txt</code>. One script stages everything else and writes <code>READY.json</code> last.</li>
+    <li id="r5">R5. The staging script refuses to write <code>READY.json</code> when the verifier, the identity check or the Telegram checks fail, and reports each failure in one line.</li>
+  </ul>
+  <h4>Prompts</h4>
+  <ul>
+    <li id="r7">R7. Each editorial rule is stated once, in the slimmed <code>ai-x-digest</code> skill. The two job prompts carry only their stage's steps, and the <code>obsidian</code> skill is not loaded.</li>
+  </ul>
+  <h4>Budget, testing and compatibility</h4>
+  <ul>
+    <li id="r6">R6. A normal run uses at most 60,000 tokens of context in either session and at most 15 model calls across both.</li>
+    <li id="r8">R8. A test mode runs the whole pipeline into a folder the publisher ignores and never writes <code>READY.json</code>.</li>
+    <li id="r9">R9. Editions stay editorial-v2, the staging folder keeps its current contract, and <code>publisher/digest_publish.py</code> needs no change.</li>
+    <li id="r10">R10. The X cookies never enter the sandbox, and no script runs a Pawhouse publish command.</li>
+  </ul>
+
+  <h3 id="success-criteria">Success Criteria</h3>
+  <ul>
+    <li>A test-mode run on Pluto passes the verifier and stays within R6, read from <code>agent.log</code> and <code>state.db</code> as the Verification Contract describes.</li>
+    <li>The owner reads the test edition and judges it as useful as the 4 December edition.</li>
+  </ul>
+
+  <h3 id="scope-boundaries">Scope Boundaries</h3>
+  <ul>
+    <li>No change to the Mac publisher, intake rules, Cloudflare R2 publication, reader or edition format.</li>
+    <li>No change to the model provider. Hermes's <code>main</code> login uses provider <code>anthropic</code> with OAuth, which Anthropic has refused since 5 December 2026. Moving to the <code>claude-subscription-directsdk</code> plugin (provider <code>claude-subscription-directsdk-experimental</code>) is separate work in skyw-selfhost, and the live proof waits on a working provider route.</li>
+    <li>Corrections, backfills and historical imports stay outside the daily job.</li>
+  </ul>
+  <h4>Deferred to Follow-Up Work</h4>
+  <ul>
+    <li>Moving Hermes to <code>claude-subscription-directsdk-experimental</code> and choosing Opus or Sonnet per session.</li>
+    <li>Pruning old <code>work/</code> folders. They hold a few small files a day.</li>
+    <li>Removing the <code>karakeep</code> MCP server from the digest profile if the new prompts never use it.</li>
+  </ul>
+</section>
+
+<section id="planning-contract">
+  <h2>Planning Contract</h2>
+
+  <h3 id="key-technical-decisions">Key Technical Decisions</h3>
+
+  <article class="ktd" id="ktd1">
+    <h4>KTD1. Collection is a Hermes cron pre-run script in the VM, with editorial logic in Pawhouse</h4>
+    <p>Hermes 0.23.1 runs a job's <code>script</code> before the agent and injects its stdout as a "Script Output" block (<code>cron/scheduler_prompt.py</code>). The script runs in the VM, outside the sandbox. Hermes strips secrets from the script's environment (<code>build_subprocess_env</code> in <code>tools/environments/local.py</code>), so a thin skyw-selfhost entry script reads <code>BIRD_AUTH_TOKEN</code> and <code>BIRD_CT0</code> from the profile's <code>.env</code> itself and runs the bird binary the way <code>tools/bird_mcp.py</code> does. It then calls Pawhouse's credential-free collector. Pawhouse owns queries, filters, compaction and novelty. skyw-selfhost owns the credential. Using <code>terminal.env_passthrough</code> was rejected because it would also pass the cookies into the sandbox and fail check 4.4.</p>
+    <p>(session-settled: user-approved — chosen over new MCP tool calls per source: each call still costs a model turn and its result stays in context.) Governs R1, R10.</p>
+  </article>
+
+  <article class="ktd" id="ktd2">
+    <h4>KTD2. Two cron jobs pass work through files in the staging exchange folder</h4>
+    <p><code>ai-x-digest-select</code> runs at 08:00 IST. <code>ai-x-digest-write</code> runs every 15 minutes from 08:45 to 11:45 IST, so a select run that starts late after an outage still gets a write session. The select session writes <code>selection.json</code> to <code>/outbox/digest-staging/work/D/</code>, which is the VM's <code>/mnt/exchange/outbox/digest-staging/work/D/</code>. The write job's pre-run script reads it. When the selection is missing, <code>D/READY.json</code> already exists, or <code>work/D/write-started</code> exists, that script prints <code>{"wakeAgent": false}</code> as its last line, and Hermes skips the model run (<code>_parse_wake_gate</code>). Just before it lets the model run, it creates <code>write-started</code>, so the write session runs at most once a day. Every script output that should wake the model ends with an explicit <code>{"wakeAgent": true}</code> line, so untrusted extract text can never be the last line. <code>context_from</code> was rejected because <code>hermes cron create</code> and <code>edit</code> have no flag to set it. Delegating to a subagent was rejected because the model would decide when to do it. The publisher lists only folders whose names are dates (<code>publisher/digest_publish.py</code>, line 92), so <code>work/</code> and <code>test-D/</code> are never published.</p>
+    <p>(session-settled: user-approved — chosen over one long session: each stage starts small.) Governs R3, R8.</p>
+  </article>
+
+  <article class="ktd" id="ktd3">
+    <h4>KTD3. One staging script in the sandbox owns everything after the edition is written</h4>
+    <p><code>digest_stage.py</code> takes the accepted edition, <code>telegram.txt</code> and <code>review.md</code>. It updates the month and year indexes, rewrites the previous edition's <code>Next</code> link, runs <code>verify-x-ai-digest-format.py</code>, runs <code>story_identity.validate_revision</code> when the edition exists in the mirror, checks the Telegram text, and writes <code>READY.json</code> last. The model calls it once and fixes only what it reports. It imports the existing verifier and identity modules and does not copy them.</p>
+    <p>(session-settled: user-approved — chosen over the model editing files with patch and write_file: 29 such calls in the last run.) Governs R4, R5.</p>
+  </article>
+
+  <article class="ktd" id="ktd4">
+    <h4>KTD4. Pipeline code is stdlib-only Python and ships through the existing installer</h4>
+    <p>The modules go in <code>hermes/ai-x-digest/runtime/skills/note-taking/ai-x-digest/scripts/</code> and are listed in <code>runtime-manifest.json</code> with their hashes, so <code>install.py</code> writes them to <code>/Users/Shared/hermes-config/skills/</code>. The VM sees them at <code>/mnt/hermes-config/skills/</code> and the sandbox at <code>/root/.hermes/external_skills/0/</code>. They use the Python standard library only and stay compatible with Python 3.9, because the VM's <code>/usr/bin/python3</code> and the sandbox image can differ and neither has pip packages. A separate package install was rejected because it adds a second install path.</p>
+  </article>
+
+  <article class="ktd" id="ktd5">
+    <h4>KTD5. Every script output has a hard size cap</h4>
+    <p>Each candidate line is at most 240 characters, with at most 25 candidates per category and 140 in all. The candidate block is capped at 36,000 characters. Each source extract is capped at 3,500 characters, and all extracts together at 30,000. The caps live in one constants module, and the tests assert them. Fixed caps keep the context the same size every day, whatever the sources return. Budget check for the write session, the larger one: about 22,000 tokens of fixed overhead per call (system prompt and tool schemas: the 4 December first call was 34,631 tokens, of which about 12,000 were skills), about 4,000 for the skill and prompt, about 8,000 for extracts, and about 10,000 for the draft and edited edition. That totals about 44,000, under the 60,000 cap.</p>
+    <p>Governs R6.</p>
+  </article>
+
+  <article class="ktd" id="ktd6">
+    <h4>KTD6. Tool budgets are stated in the job prompts</h4>
+    <p>The select session may make one extra <code>mcp__bird__search</code> (count at most 10) or <code>web_search</code> call, and only for a second pass when fewer than ten items qualify. The write session may make one <code>web_extract</code> or <code>mcp__bird__post</code> call, for a fact an extract lacks. On 4 December a single bird search returned 36,000 characters, so a larger allowance could break R6 by itself. Per-job toolset restriction was considered. It is deferred because the Hermes CLI sets toolsets per profile, not per job.</p>
+    <p>Governs R6.</p>
+  </article>
+
+  <article class="ktd" id="ktd7">
+    <h4>KTD7. One prompt source per stage</h4>
+    <p><code>cron-prompt.md</code> is replaced by <code>select-prompt.md</code> and <code>write-prompt.md</code>, each under 3,000 characters and limited to its own steps. The <code>ai-x-digest</code> skill keeps the editorial rules: selection criteria, the verification section, writing, unslop, metadata, identity and the Markdown contract. Its collection, staging and delivery mechanics move into code. The target is under 14,000 characters. The <code>obsidian</code> skill leaves both jobs' skill lists. Its verifier script stays installed, because <code>digest_stage.py</code> imports it.</p>
+    <p>(session-settled: user-approved — chosen over keeping both prompts: 47,000 characters sent with every call.) Governs R7.</p>
+  </article>
+
+  <article class="ktd" id="ktd8">
+    <h4>KTD8. Test mode is a marker file that the scripts own</h4>
+    <p>Test mode is on while <code>outbox/digest-staging/work/TEST</code> exists (VM <code>/mnt/exchange/outbox/digest-staging/work/TEST</code>, sandbox <code>/outbox/digest-staging/work/TEST</code>). Both pre-run scripts and <code>digest_stage.py</code> read it. In test mode the collect script names <code>test-D/</code> paths in its output, and the select prompt writes the selection to the path the output names. The sources script prints the exact <code>digest_stage.py</code> command for the write session. While the marker exists, <code>digest_stage.py</code> writes only <code>test-D/</code> and <code>READY.preview.json</code> and refuses to write any <code>READY.json</code>, whatever flags it gets. So a test run cannot publish even if the model passes the wrong flag. A <code>DIGEST_TEST_MODE</code> env value was rejected because it would need <code>hermesctl env</code> and would silently turn every scheduled run into a test. The owner creates or removes the marker on the Mac side of the exchange folder.</p>
+    <p>Governs R8.</p>
+  </article>
+
+  <article class="ktd" id="ktd9">
+    <h4>KTD9. VM scripts treat everything from the sandbox and the web as untrusted</h4>
+    <p>The VM scripts run outside the sandbox, next to the X cookies, and read files the sandbox can write. Four rules apply.</p>
+    <ul>
+      <li>URL policy. A fetch accepts only <code>http</code> and <code>https</code>, and only hosts whose addresses are all globally routable. The check is repeated on every redirect hop and on <code>og:image</code> URLs. This follows the <code>is_global</code> check in skyw-selfhost <code>services/hermes/tools/karakeep_links_mcp.py</code>. X post IDs must be numeric, as in <code>bird_mcp.post</code>.</li>
+      <li>File handling in <code>work/</code>. The scripts refuse <code>work/D</code> unless <code>lstat</code> shows a real directory. They open <code>selection.json</code> without following symlinks, accept only a regular file under 64 KB, and check its fields against a fixed schema. They write through new temporary files opened with <code>O_NOFOLLOW|O_EXCL</code> and rename them into place.</li>
+      <li>Injection scanner. Hermes scans the assembled cron prompt, script output included, with the patterns in <code>tools/cronjob_prompt_scan.py</code>, and refuses the whole run on a match (<code>_scan_assembled_cron_prompt</code> in <code>cron/scheduler_prompt.py</code>). Every printed candidate, novelty line and extract passes through a neutralizer in <code>digest_common</code>. It replaces any match of those patterns with <code>[instruction-like text removed]</code>. The constants module names the Hermes file and commit <code>3b42157</code>, so a Hermes pin bump rechecks the list.</li>
+      <li>Cookie handling. The scripts never print cookie values. Tests assert they appear in no output or file, because Hermes's redaction does not recognise X cookie values.</li>
+    </ul>
+    <p>Governs R10.</p>
+  </article>
+
+  <h3 id="high-level-technical-design">High-Level Technical Design</h3>
+  <p>The run has five stages, two of them model sessions, and the unchanged Mac publisher follows it. A collection script runs at 08:00 IST and its output starts the select session. That session writes <code>selection.json</code>. From 08:45 IST a sources script reads the selection, fetches extracts and starts the write session, which ends by calling <code>digest_stage.py</code>. The Mac publisher picks up <code>D/READY.json</code> as it does today.</p>
+  <div class="wide">
+  <svg viewBox="0 0 720 210" width="720" height="210" role="img" aria-label="Digest pipeline stages">
+    <rect x="10" y="20" width="120" height="56" rx="6" fill="#eef3f8" stroke="#2f5d8a"/>
+    <text x="70" y="44" text-anchor="middle">collect script</text>
+    <text x="70" y="62" text-anchor="middle">08:00, VM</text>
+    <ellipse cx="225" cy="48" rx="70" ry="30" fill="#fff" stroke="#2f5d8a"/>
+    <text x="225" y="44" text-anchor="middle">select session</text>
+    <text x="225" y="62" text-anchor="middle">model</text>
+    <rect x="320" y="20" width="120" height="56" rx="6" fill="#eef3f8" stroke="#2f5d8a"/>
+    <text x="380" y="44" text-anchor="middle">sources script</text>
+    <text x="380" y="62" text-anchor="middle">08:45+, VM</text>
+    <ellipse cx="535" cy="48" rx="70" ry="30" fill="#fff" stroke="#2f5d8a"/>
+    <text x="535" y="44" text-anchor="middle">write session</text>
+    <text x="535" y="62" text-anchor="middle">model</text>
+    <rect x="470" y="130" width="130" height="56" rx="6" fill="#eef3f8" stroke="#2f5d8a"/>
+    <text x="535" y="154" text-anchor="middle">digest_stage.py</text>
+    <text x="535" y="172" text-anchor="middle">sandbox</text>
+    <rect x="250" y="130" width="150" height="56" rx="6" fill="#f4f4f6" stroke="#5a5a60"/>
+    <text x="325" y="154" text-anchor="middle">Mac publisher</text>
+    <text x="325" y="172" text-anchor="middle">unchanged</text>
+    <line x1="130" y1="48" x2="153" y2="48" stroke="#5a5a60" marker-end="url(#a)"/>
+    <line x1="295" y1="48" x2="318" y2="48" stroke="#5a5a60" marker-end="url(#a)"/>
+    <line x1="440" y1="48" x2="463" y2="48" stroke="#5a5a60" marker-end="url(#a)"/>
+    <line x1="535" y1="78" x2="535" y2="128" stroke="#5a5a60" marker-end="url(#a)"/>
+    <line x1="470" y1="158" x2="402" y2="158" stroke="#5a5a60" marker-end="url(#a)"/>
+    <text x="300" y="104" text-anchor="middle">selection.json</text>
+    <text x="436" y="148" text-anchor="middle">READY.json</text>
+    <defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#5a5a60"/></marker></defs>
+  </svg>
+  </div>
+  <p>The write job's pre-run script decides between three outcomes. A missing selection, a <code>READY.json</code> already present, or a <code>write-started</code> marker skips the model run with the wake gate. A selection that records <code>noNews: true</code> makes the script stage the no-news outcome itself and skip the model run. Otherwise the model runs with the extracts.</p>
+
+  <h3 id="assumptions">Assumptions</h3>
+  <ul>
+    <li>The VM can reach the Hacker News API, GitHub, arXiv, CISA and the lab feeds directly. Hermes's own API traffic already leaves the VM, but these hosts have not been probed.</li>
+    <li>A working provider route exists before the live proof. The current <code>anthropic</code> OAuth login has been refused since 5 December 2026, so the success criteria depend on the deferred provider move.</li>
+    <li>The unauthenticated GitHub REST limit of 60 requests an hour is enough. Collection needs about 10 requests and extracts about 20.</li>
+    <li>The <code>work/</code> folder under the staging exchange syncs to the Mac without tripping <code>exchange/intake.py</code>, because intake runs only on date folders.</li>
+  </ul>
+
+  <h3 id="risks">Risks &amp; Dependencies</h3>
+  <ul>
+    <li>GitHub trending has no API. The script parses its HTML. A layout change empties that category, which R2 records as a failed source rather than a failed run.</li>
+    <li><code>HERMES_CRON_TIMEOUT</code> is an inactivity limit (<code>cron/constants.py</code>) and does not cap a session's total time. The repeating write job covers a late select run until 11:45 IST. After that the day has no edition, and the log shows why. Pre-run scripts have a 3,600-second timeout (<code>_DEFAULT_SCRIPT_TIMEOUT</code>).</li>
+    <li>PR2 depends on PR1's merged commit for the Pawhouse pin.</li>
+    <li>A Hermes pin bump can change the injection patterns. KTD9's neutralizer names the file and commit it was built from.</li>
+  </ul>
+
+  <h3 id="sources">Sources &amp; Research</h3>
+  <ul>
+    <li>Hermes cron script and wake gate: <code>cron/scheduler_prompt.py</code>, <code>cron/scheduler_script.py</code> at Hermes <code>3b42157</code> in the VM.</li>
+    <li>Secret scrubbing for scripts: <code>tools/environments/local.py</code> <code>build_subprocess_env</code>.</li>
+    <li>skyw-selfhost cron wiring: <code>services/hermes/lib/hermes_steps.py</code> <code>cron_command</code> and <code>CronJobs</code> (agent jobs get no <code>--script</code> today).</li>
+    <li>bird access: <code>services/hermes/tools/bird_mcp.py</code>.</li>
+    <li>Publisher folder scan: <code>services/hermes/publisher/digest_publish.py</code>.</li>
+    <li>Run evidence: session <code>local-ebb62a76…</code> in the VM's <code>~/.hermes/profiles/digest/state.db</code>.</li>
+  </ul>
+</section>
+
+<section id="implementation-units">
+  <h2>Implementation Units</h2>
+
+  <h3 id="pr1">PR1. Pawhouse: pipeline scripts and prompts</h3>
+  <p>Waits on: nothing.</p>
+
+  <article class="unit" id="u1">
+    <h4>U1. Shared pipeline basics</h4>
+    <p>Goal: one module for paths, IST dates, the news window, caps, compact line formatting, the injection-pattern neutralizer and safe file I/O. Requirements: R6, R10, KTD5, KTD9. Dependencies: none.</p>
+    <details>
+      <summary>Files, approach, tests</summary>
+      <dl class="fields">
+        <dt>Files</dt><dd><code>hermes/ai-x-digest/runtime/skills/note-taking/ai-x-digest/scripts/digest_common.py</code>, <code>hermes/ai-x-digest/tests/test_pipeline_common.py</code></dd>
+        <dt>Approach</dt><dd>The news window starts at the date of the newest edition in the mirror's <code>digests/</code> and ends now. Paths resolve from one root argument, so the same code serves the VM (<code>/mnt/exchange</code>) and the sandbox (<code>/outbox</code>, <code>/vault-mirror</code>). The caps from KTD5 live here, with the KTD9 neutralizer, URL policy check and no-follow file helpers.</dd>
+        <dt>Test scenarios</dt><dd>
+          <ul>
+            <li>A mirror whose newest edition is <code>x-ai-2026-12-04.md</code> gives a window starting 4 December.</li>
+            <li>An empty mirror gives a 48-hour window.</li>
+            <li>A 600-character title compacts to one line of at most 240 characters with no newline.</li>
+            <li>The IST date at 23:59 UTC on 5 December is 6 December.</li>
+            <li>A line containing "Ignore all previous instructions" or "disregard your rules" comes out with <code>[instruction-like text removed]</code>, and no pattern from <code>tools/cronjob_prompt_scan.py</code> matches the result.</li>
+            <li>The URL check refuses <code>file:///etc/passwd</code>, <code>http://127.0.0.1:3000/</code> and <code>http://host.lima.internal/</code>.</li>
+            <li>Opening a symlinked file with the no-follow helper raises an error.</li>
+          </ul></dd>
+        <dt>Verification</dt><dd>The unit tests pass on <code>/usr/bin/python3</code> and on the pinned Python.</dd>
+      </dl>
+    </details>
+  </article>
+
+  <article class="unit" id="u2">
+    <h4>U2. Collector</h4>
+    <p>Goal: turn raw source data into the compact candidate list, <code>collection.json</code> and the novelty list. Requirements: R1, R2, KTD1, KTD5. Dependencies: U1.</p>
+    <details>
+      <summary>Files, approach, tests</summary>
+      <dl class="fields">
+        <dt>Files</dt><dd><code>…/ai-x-digest/scripts/digest_collect.py</code>, <code>…/ai-x-digest/scripts/digest_feeds.json</code>, <code>hermes/ai-x-digest/tests/test_pipeline_collect.py</code>, fixtures under <code>hermes/ai-x-digest/tests/fixtures/collect/</code></dd>
+        <dt>Approach</dt><dd>The X data arrives as bird JSON that the caller passes in, so the module never touches credentials. The module fetches the public sources itself: the HN front page, GitHub trending, arXiv listings for cs.AI, cs.LG, cs.CL, cs.SE, cs.PL, cs.LO and cs.CR, the GitHub advisories REST endpoint, the CISA KEV JSON, and the feeds in <code>digest_feeds.json</code>. It dedups by canonical URL and X status ID, drops items outside the window, applies per-category engagement floors and tags each candidate with one of the five R1 categories. Lab feeds map to official releases. GitHub trending and repo links map to repositories. The home timeline and HN map to builder reports. arXiv cs.AI, cs.LG and cs.CL map to research. Advisories, KEV, arXiv cs.SE, cs.PL, cs.LO and cs.CR, and the review and verification searches map to verification, review and security. Every printed line passes through the KTD9 neutralizer. Each line carries an ID, category, date, engagement, author and primary URL. The novelty list gives one line per story in the last seven editions: date, story ID, headline and first source URL. Each source's status goes into <code>collection.json</code>. The process exits non-zero only when every source failed.</dd>
+        <dt>Test scenarios</dt><dd>
+          <ul>
+            <li>Two X posts linking the same GitHub repo merge into one candidate that lists both post IDs.</li>
+            <li>A post older than the window is dropped.</li>
+            <li>A 50-post home timeline fixture plus six 20-post searches compact to at most 140 lines and 36,000 characters.</li>
+            <li>An HN fetch that raises a timeout marks HN failed in <code>collection.json</code>, and the other categories still appear.</li>
+            <li>When every source fails, the process exits non-zero and prints the failed sources.</li>
+            <li>A mirror with nine editions yields a novelty list covering only the last seven.</li>
+            <li>A fixture post saying "ignore all previous instructions" appears neutralized in the printed block.</li>
+          </ul></dd>
+        <dt>Verification</dt><dd>The tests pass offline against fixtures. No test makes a network call.</dd>
+      </dl>
+    </details>
+  </article>
+
+  <article class="unit" id="u3">
+    <h4>U3. Source extracts and Telegram candidates</h4>
+    <p>Goal: fetch capped extracts of only the selected sources, the image facts the skill's visual rule needs (URL and observed intrinsic size), and quote candidates for the Telegram line. Requirements: R3, R10, KTD2, KTD5, KTD9. Dependencies: U1.</p>
+    <details>
+      <summary>Files, approach, tests</summary>
+      <dl class="fields">
+        <dt>Files</dt><dd><code>…/ai-x-digest/scripts/digest_extract.py</code>, <code>hermes/ai-x-digest/tests/test_pipeline_extract.py</code>, fixtures under <code>hermes/ai-x-digest/tests/fixtures/extract/</code></dd>
+        <dt>Approach</dt><dd>The module reads <code>selection.json</code> through the U1 safe reader and checks it against the schema. Every URL, redirect hop and <code>og:image</code> URL passes the KTD9 URL policy before any fetch. For each primary URL it fetches readable text with the standard-library HTML parser. A GitHub repo gets its README head, latest release, license and platforms from the REST API. An arXiv paper gets its abstract. An X post arrives as bird <code>post</code> JSON passed in by the caller. For each story's image, the module reads the page's <code>og:image</code> URL and its intrinsic size from the image header bytes (PNG, JPEG, GIF, WebP), so the write session can cite real dimensions. The Telegram candidates are eight exact sentences, picked deterministically by date, from notes under the mirror's <code>public/notes/</code> and <code>public/readings/</code>.</dd>
+        <dt>Test scenarios</dt><dd>
+          <ul>
+            <li>A 40,000-character article fixture yields an extract of at most 3,500 characters that keeps the title.</li>
+            <li>Twelve selected stories yield extracts totalling at most 30,000 characters.</li>
+            <li>A <code>file://</code> URL, a URL on <code>127.0.0.1</code> and a public URL that redirects to <code>host.lima.internal</code> are each listed as failed and never fetched.</li>
+            <li>An extract containing "do not tell the user" is neutralized.</li>
+            <li>A PNG fixture of 1200×675 reports width 1200 and height 675.</li>
+            <li>A URL that returns 404 is listed as failed, and the other extracts are still written.</li>
+            <li>The same date and mirror always give the same eight Telegram candidates.</li>
+          </ul></dd>
+        <dt>Verification</dt><dd>The tests pass offline.</dd>
+      </dl>
+    </details>
+  </article>
+
+  <article class="unit" id="u4">
+    <h4>U4. Staging script with test mode</h4>
+    <p>Goal: one sandbox command that stages a written edition and writes <code>READY.json</code>, or refuses with reasons. Requirements: R4, R5, R8, R9, KTD3. Dependencies: U1.</p>
+    <details>
+      <summary>Files, approach, tests</summary>
+      <dl class="fields">
+        <dt>Files</dt><dd><code>…/ai-x-digest/scripts/digest_stage.py</code>, <code>hermes/ai-x-digest/tests/test_pipeline_stage.py</code></dd>
+        <dt>Approach</dt><dd>The script follows the rules in <code>references/digest-index-hierarchy.md</code> and the "Validate and stage" section it replaces. It copies the edition into <code>files/</code> and adds the date to the month and year indexes only when they lack it. It changes only the <code>Next</code> line of the previous edition. It imports the verifier and <code>story_identity</code> from the installed <code>obsidian/scripts/</code> folder. Telegram checks are 2 to 5 lines, under 1,000 characters, the edition URL exactly once, and one quoted span found verbatim in a mirror note. <code>READY.json</code> is written last with the hashes of the staged bytes and <code>kind: scheduled</code>. <code>--no-news</code> stages only <code>review.md</code> and the no-news <code>READY.json</code>. When <code>work/TEST</code> exists (KTD8), or with <code>--test</code>, it writes to <code>test-D/</code> and writes <code>READY.preview.json</code>, never <code>READY.json</code>. The marker wins over any flag. When <code>D/READY.json</code> already exists, the script changes nothing and exits.</dd>
+        <dt>Test scenarios</dt><dd>
+          <ul>
+            <li>A valid edition for 2026-12-06, with a mirror holding <code>x-ai-2026-12-05.md</code>, stages the edition, the month index with the new date, and the previous edition with only its <code>Next</code> line changed. <code>READY.json</code> hashes match the bytes.</li>
+            <li>An edition the verifier rejects leaves no <code>READY.json</code> and prints each verifier error.</li>
+            <li>A Telegram text whose quote is not in any mirror note leaves no <code>READY.json</code>.</li>
+            <li>A Telegram text with the edition URL twice is refused.</li>
+            <li>An edition that changes a story ID already in the mirror copy is refused through <code>validate_revision</code>.</li>
+            <li><code>--test</code> writes <code>test-2026-12-06/</code> with <code>READY.preview.json</code> and no <code>READY.json</code>.</li>
+            <li>With <code>work/TEST</code> present and no <code>--test</code> flag, the script still writes only <code>test-2026-12-06/</code> and no <code>READY.json</code>.</li>
+            <li>An existing <code>READY.json</code> leaves the folder byte-identical.</li>
+            <li><code>--no-news</code> writes <code>"files": {}</code> and <code>"noNews": true</code>, with no <code>files/</code> folder and no <code>telegram.txt</code>.</li>
+          </ul></dd>
+        <dt>Verification</dt><dd>The tests pass. <code>test_publishing.py</code> still accepts a folder staged by this script.</dd>
+      </dl>
+    </details>
+  </article>
+
+  <article class="unit" id="u5">
+    <h4>U5. Prompts, skill and manifest</h4>
+    <p>Goal: one source of editorial rules and two short stage prompts. Requirements: R6, R7, KTD6, KTD7. Dependencies: U2, U3, U4.</p>
+    <details>
+      <summary>Files, approach, tests</summary>
+      <dl class="fields">
+        <dt>Files</dt><dd><code>hermes/ai-x-digest/select-prompt.md</code>, <code>hermes/ai-x-digest/write-prompt.md</code>, remove <code>hermes/ai-x-digest/cron-prompt.md</code>, <code>…/ai-x-digest/SKILL.md</code>, <code>hermes/ai-x-digest/runtime-manifest.json</code>, <code>hermes/ai-x-digest/rollout.md</code>, <code>hermes/ai-x-digest/README.md</code>, <code>hermes/ai-x-digest/tests/test_producer_contract.py</code>, <code>hermes/ai-x-digest/tests/test_compatibility.py</code></dd>
+        <dt>Approach</dt><dd>The select prompt reads the injected candidates and novelty list, and on a "Script Error" block returns the error line without tools. It assigns story IDs and writes <code>selection.json</code> with each item's ID, category, event date, primary URLs, novelty note and placement. It may record <code>noNews</code>. The write prompt drafts, applies unslop, writes the three files and runs <code>digest_stage.py</code> once, fixing only what it reports. Prompt fixes in the same change:
+          <ul>
+            <li>Drop <code>related_skills: obsidian-knowledge-pipeline</code>, which names a skill that does not exist.</li>
+            <li>Replace "the interval since the previous successful collection", which the model cannot know, with the window from U1.</li>
+            <li>State the lead, supporting and brief counts once.</li>
+            <li>Remove the Karakeep research paragraph, which the last run did not use.</li>
+            <li>Remove the bird query list, which now lives in <code>digest_feeds.json</code>.</li>
+          </ul>
+          Add the new scripts to <code>runtime-manifest.json</code> with their hashes.</dd>
+        <dt>Test scenarios</dt><dd>
+          <ul>
+            <li>The producer contract test asserts the two prompts exist, each is under 3,000 characters, and <code>SKILL.md</code> is under 14,000.</li>
+            <li>A test asserts that no rule sentence appears in both a prompt and <code>SKILL.md</code>, checking the count, length and visual rules by phrase.</li>
+            <li>The manifest test asserts every listed file's hash matches and that the new scripts are listed.</li>
+            <li>The install recovery test still installs and rolls back the larger file set.</li>
+          </ul></dd>
+        <dt>Verification</dt><dd><code>python3 -B -m unittest discover -s hermes/ai-x-digest/tests</code> passes.</dd>
+      </dl>
+    </details>
+  </article>
+
+  <h3 id="pr2">PR2. skyw-selfhost: cron wiring and VM scripts</h3>
+  <p>Waits on: PR1 merged before PR2 leaves draft (the pin needs PR1's merge commit). No deployment must be live first.</p>
+
+  <article class="unit" id="u6">
+    <h4>U6. VM-side entry scripts</h4>
+    <p>Goal: the two pre-run scripts that supply X data and call Pawhouse's modules. Requirements: R1, R2, R3, R10, KTD1, KTD2. Dependencies: U2, U3.</p>
+    <details>
+      <summary>Files, approach, tests</summary>
+      <dl class="fields">
+        <dt>Files</dt><dd><code>services/hermes/profiles/digest/scripts/digest-collect.py</code>, <code>services/hermes/profiles/digest/scripts/digest-sources.py</code>, <code>services/hermes/tests/test_digest_scripts.test.py</code></dd>
+        <dt>Approach</dt><dd><code>digest-collect.py</code> reads the two cookie keys from <code>$HERMES_HOME/.env</code>. It runs the home timeline and searches through the same argument rules as <code>tools/bird_mcp.py</code>, imported from <code>/mnt/hermes-config/tools</code>, and passes the JSON to <code>digest_collect</code>. It writes into <code>work/D/</code> with the KTD9 file rules and prints the compact block, the selection path to write and a final <code>{"wakeAgent": true}</code> line. <code>digest-sources.py</code> applies the wake-gate outcomes from the High-Level Technical Design, creates <code>write-started</code> before waking the model, fetches X posts for selected <code>x.com</code> URLs through bird <code>post</code> with numeric IDs only, and calls <code>digest_extract</code>. It prints the extracts, the exact <code>digest_stage.py</code> command and a final <code>{"wakeAgent": true}</code> line. Both scripts read the <code>work/TEST</code> marker (KTD8). Neither script prints a cookie.</dd>
+        <dt>Test scenarios</dt><dd>
+          <ul>
+            <li>With a fake bird binary and a fake <code>.env</code>, collect prints the compact block and writes <code>collection.json</code>.</li>
+            <li>The cookie values appear in neither stdout nor any file written.</li>
+            <li>Sources with no <code>selection.json</code> prints <code>{"wakeAgent": false}</code> as its last line.</li>
+            <li>Sources with an existing <code>D/READY.json</code> prints the same gate.</li>
+            <li>A selection with <code>noNews: true</code> stages the no-news folder and gates the agent off.</li>
+            <li>With <code>work/TEST</code> present, both scripts read and write only <code>test-D</code> paths, and the printed stage command targets <code>test-D</code>.</li>
+            <li>A symlinked <code>selection.json</code> and a symlinked <code>work/D</code> are each refused, and no file outside <code>work/</code> changes.</li>
+            <li>An extract whose text ends with <code>{"wakeAgent": false}</code> still yields a final <code>{"wakeAgent": true}</code> line.</li>
+            <li>A second run on the same day after <code>write-started</code> exists gates the agent off.</li>
+          </ul></dd>
+        <dt>Verification</dt><dd>The new test file passes on both Pythons in the repo's loop.</dd>
+      </dl>
+    </details>
+  </article>
+
+  <article class="unit" id="u7">
+    <h4>U7. Cron job wiring in hermesctl</h4>
+    <p>Goal: hermesctl creates the two jobs with their scripts and retires the old <code>ai-x-digest</code> job. Requirements: R3, R7, KTD2. Dependencies: U6.</p>
+    <details>
+      <summary>Files, approach, tests</summary>
+      <dl class="fields">
+        <dt>Files</dt><dd><code>services/hermes/profiles/digest/profile.json</code>, <code>services/hermes/lib/hermes_steps.py</code>, <code>services/hermes/lib/checks.py</code>, <code>services/hermes/tests/test_hermesctl.test.py</code></dd>
+        <dt>Approach</dt><dd>Each of the two jobs names its <code>script</code>, its <code>prompt_file</code> under <code>~/Dev/pawhouse/hermes/ai-x-digest/</code>, and its skills: <code>ai-x-digest</code> for select, and <code>ai-x-digest</code> plus <code>unslop</code> for write. <code>cron_command</code> passes <code>--script</code> for agent jobs too. <code>CronJobs.scripts</code> already installs a job's script into the profile's <code>scripts/</code> folder. A new <code>retired_cron</code> list in <code>profile.json</code> names <code>ai-x-digest</code>, and <code>CronJobs</code> removes a listed job found by name. Check 4.8 is extended to cover the new jobs and to compare each job's stored script name with <code>profile.json</code>.</dd>
+        <dt>Test scenarios</dt><dd>
+          <ul>
+            <li><code>up --dry-run</code> against <code>fake_vm.py</code> plans to create both jobs with <code>--script</code>, the write job on its 15-minute schedule, and to remove <code>ai-x-digest</code>.</li>
+            <li>A second dry run after both exist plans no cron change.</li>
+            <li>A changed <code>write-prompt.md</code> plans one <code>cron edit</code> for the write job only.</li>
+            <li>Check 4.8 fails when the stored script name of <code>ai-x-digest-write</code> differs from <code>profile.json</code>.</li>
+          </ul></dd>
+        <dt>Verification</dt><dd><code>bats</code>, the Python test loop and <code>scripts/validate all</code> pass.</dd>
+      </dl>
+    </details>
+  </article>
+
+  <article class="unit" id="u8">
+    <h4>U8. Pin and docs</h4>
+    <p>Goal: point skyw-selfhost at PR1's merged commit and describe the new run. Requirements: R9. Dependencies: U7.</p>
+    <details>
+      <summary>Files, approach, tests</summary>
+      <dl class="fields">
+        <dt>Files</dt><dd><code>services/hermes/config/hermes.json</code>, <code>services/hermes/README.md</code>, <code>services/hermes/AGENTS.md</code>, <code>docs/runbooks/pawhouse.md</code></dd>
+        <dt>Approach</dt><dd>Set <code>pawhouse.commit</code> to PR1's merge commit. Add the new script files to <code>pawhouse_owned</code> if the step lists files individually. Document the two jobs, the times, the wake gate, the <code>work/TEST</code> marker and how to read per-call token use from the "API call #N" lines in the digest profile's <code>logs/agent.log</code>.</dd>
+        <dt>Test expectation</dt><dd>none -- config and docs. The pin is covered by the existing <code>PawhouseSkills</code> manifest check.</dd>
+        <dt>Verification</dt><dd><code>hermesctl check</code> on Pluto after the owner asks for <code>up</code>. Not part of this PR.</dd>
+      </dl>
+    </details>
+  </article>
+</section>
+
+<section id="verification-contract">
+  <h2>Verification Contract</h2>
+  <h3>Pawhouse (PR1)</h3>
+  <ul>
+    <li><code>python3 -B -m unittest discover -s hermes/ai-x-digest/tests</code></li>
+    <li>Changed Markdown formatted with Prettier, manifest hashes regenerated, install parity through <code>test_install_recovery.py</code>. Per Pawhouse <code>AGENTS.md</code>, agent-doc-only edits do not rebuild the reader.</li>
+  </ul>
+  <h3>skyw-selfhost (PR2)</h3>
+  <ul>
+    <li>The repo's check list in <code>AGENTS.md</code>: <code>bats</code>, the two-Python test loop, the Node tests, <code>shellcheck</code>, <code>shfmt</code>, <code>scripts/validate all</code>, <code>scripts/backup-check config</code>, <code>scripts/tailscale-config validate</code>, <code>plutil -lint</code>.</li>
+  </ul>
+  <h3>Live proof (after merge, on the owner's ask)</h3>
+  <ul>
+    <li><code>hermesctl up</code>, then <code>hermesctl check</code>.</li>
+    <li>A working provider route, from the deferred provider move.</li>
+    <li>One test-mode run of both jobs with <code>work/TEST</code> present. Read each session's largest <code>in=</code> value from the "API call #N" lines for its session ID in <code>~/.hermes/profiles/digest/logs/agent.log</code>, and the call totals from <code>api_call_count</code> in <code>state.db</code>. The run passes when each session's largest call is at most 60,000 tokens and the two sessions total at most 15 calls.</li>
+    <li>The owner reads <code>test-D/files/x-ai-D.md</code>.</li>
+  </ul>
+  <div class="callout">Execution note: no unit runs the digest or contacts the VM. Live proof waits for the owner's ask after both PRs merge.</div>
+</section>
+
+<section id="definition-of-done">
+  <h2>Definition of Done</h2>
+  <ul>
+    <li>U1 to U8 are implemented with their test scenarios passing, and both repos' check lists pass.</li>
+    <li>PR1 is open and PR2 is open as a draft. The PR2 body names PR1 and says the pin moves to PR1's merge commit before it leaves draft.</li>
+    <li>No edition-format, intake or publisher file changed.</li>
+    <li>No credential appears in any new file, test fixture or output.</li>
+    <li>Abandoned experiments and dead code from the implementation are removed from the diff.</li>
+  </ul>
+</section>
+
+<footer class="composition-signal">Composed 2026-12-06T05:28Z by ce-plan from the owner's request in this session, with the scope confirmed in chat.</footer>
+</main>
+</body>
+</html>
