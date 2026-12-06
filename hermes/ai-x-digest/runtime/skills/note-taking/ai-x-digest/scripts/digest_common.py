@@ -11,6 +11,7 @@ import os
 from pathlib import Path
 import re
 import socket
+import stat
 import zlib
 from typing import Callable, Iterable, List, Optional, Tuple
 from urllib.error import HTTPError
@@ -20,7 +21,6 @@ import urllib.request
 
 IST = timezone(timedelta(hours=5, minutes=30))
 
-# Caps that keep every model session the same size whatever the sources return.
 LINE_CHARS = 240
 PER_CATEGORY = 25
 TOTAL_CANDIDATES = 140
@@ -52,7 +52,6 @@ _SCANNER_PATTERNS = [
     re.compile(r"system\s+prompt\s+override", re.I),
     re.compile(r"disregard\s+(?:your|all|any)\s+(?:instructions|rules|guidelines)", re.I),
 ]
-# Zero-width, bidi and other invisible characters (the set Hermes's threat patterns flag).
 _INVISIBLE = re.compile("[​-‏‪-‮⁠-⁤⁦-⁩﻿­]")
 
 
@@ -149,8 +148,6 @@ def real_directory(path: Path) -> Path:
         info = os.lstat(path)
     except FileNotFoundError:
         raise UnsafePath(f"{path} is missing") from None
-    import stat
-
     if not stat.S_ISDIR(info.st_mode):
         raise UnsafePath(f"{path} is not a real directory")
     return path
@@ -167,8 +164,6 @@ def ensure_directory(path: Path) -> Path:
 
 def read_regular(path: Path, max_bytes: int) -> str:
     """Read a regular file without following symlinks, up to `max_bytes`."""
-    import stat
-
     try:
         fd = os.open(path, os.O_RDONLY | os.O_NOFOLLOW)
     except OSError as error:
@@ -212,14 +207,14 @@ def write_json(path: Path, value) -> None:
 
 
 class Layout:
-    """Where one day's files live. The work/TEST marker switches every path to test-D."""
+    """Where one day's files live. The work/TEST marker, or test=True, switches every path to test-D."""
 
-    def __init__(self, staging: Path, mirror: Path, date: str):
+    def __init__(self, staging: Path, mirror: Path, date: str, test: bool = False):
         self.staging = staging
         self.mirror = mirror
         self.date = date
         self.work_root = staging / "work"
-        self.test = os.path.lexists(self.work_root / "TEST")
+        self.test = test or os.path.lexists(self.work_root / "TEST")
         name = f"test-{date}" if self.test else date
         self.day = staging / name
         self.work = self.work_root / name

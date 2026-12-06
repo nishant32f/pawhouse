@@ -13,9 +13,10 @@ import re
 import struct
 from typing import Callable, Dict, List, Optional, Tuple
 from urllib.parse import urljoin, urlsplit
+import xml.etree.ElementTree as ET
 
 import digest_common as common
-from digest_collect import github_repo, status_id
+from digest_collect import ATOM, github_repo, status_id
 
 
 STORY_ID = re.compile(r"^[a-z0-9]+(?:-[a-z0-9]+)*$")
@@ -86,8 +87,6 @@ def selection_problems(data, date: str) -> List[str]:
     return problems
 
 
-# Page text -----------------------------------------------------------------------------------
-
 class _Readable(HTMLParser):
     SKIP = {"script", "style", "noscript", "nav", "header", "footer", "svg", "form", "aside", "template"}
     BLOCK = {"p", "h1", "h2", "h3", "h4", "li", "pre", "blockquote", "td", "br", "div", "section", "article"}
@@ -141,8 +140,6 @@ def clip(text: str, limit: int) -> str:
     return text if len(text) <= limit else text[: limit - 1].rstrip() + "…"
 
 
-# Image size ----------------------------------------------------------------------------------
-
 def image_size(head: bytes) -> Optional[Tuple[int, int]]:
     """Intrinsic size from the first bytes of a PNG, GIF, JPEG or WebP file."""
     if head[:8] == b"\x89PNG\r\n\x1a\n" and len(head) >= 24:
@@ -177,8 +174,6 @@ def image_size(head: bytes) -> Optional[Tuple[int, int]]:
     return None
 
 
-# Sources -------------------------------------------------------------------------------------
-
 class Extractor:
     def __init__(self, fetch: Callable[..., bytes], x_posts: Dict[str, dict]):
         self.fetch = fetch
@@ -191,7 +186,8 @@ class Extractor:
         repo = github_repo(url)
         if repo:
             return self.github(url, repo, limit)
-        paper = ARXIV_ABS.match(urlsplit(url).path) if (urlsplit(url).hostname or "").endswith("arxiv.org") else None
+        parts = urlsplit(url)
+        paper = ARXIV_ABS.match(parts.path) if (parts.hostname or "").endswith("arxiv.org") else None
         if paper:
             return self.arxiv(url, paper.group(1), limit)
         return self.page(url, limit)
@@ -229,18 +225,16 @@ class Extractor:
         return {"url": url, "title": meta.get("full_name", repo), "text": clip("\n".join(lines), limit)}
 
     def arxiv(self, url: str, paper: str, limit: int) -> dict:
-        import xml.etree.ElementTree as ET
 
-        ns = "{http://www.w3.org/2005/Atom}"
         root = ET.fromstring(self.fetch(f"https://export.arxiv.org/api/query?id_list={paper}", accept="application/atom+xml"))
-        entry = root.find(f"{ns}entry")
+        entry = root.find(f"{ATOM}entry")
         if entry is None:
             raise LookupError("paper not found")
-        title = " ".join(entry.findtext(f"{ns}title", "").split())
-        authors = ", ".join(a.findtext(f"{ns}name", "") for a in entry.findall(f"{ns}author"))
-        abstract = " ".join(entry.findtext(f"{ns}summary", "").split())
+        title = " ".join(entry.findtext(f"{ATOM}title", "").split())
+        authors = ", ".join(a.findtext(f"{ATOM}name", "") for a in entry.findall(f"{ATOM}author"))
+        abstract = " ".join(entry.findtext(f"{ATOM}summary", "").split())
         return {"url": url, "title": title,
-                "text": clip(f"{title}. Authors: {authors}. Published {entry.findtext(f'{ns}published', '')}.\nAbstract: {abstract}", limit)}
+                "text": clip(f"{title}. Authors: {authors}. Published {entry.findtext(f'{ATOM}published', '')}.\nAbstract: {abstract}", limit)}
 
     def page(self, url: str, limit: int) -> dict:
         title, body, meta = readable(self.fetch(url, accept="text/html").decode("utf-8", "replace"))
@@ -259,8 +253,6 @@ class Extractor:
             return {"src": src, "error": "size not readable from the file header"}
         return {"src": src, "width": size[0], "height": size[1]}
 
-
-# Telegram candidates -------------------------------------------------------------------------
 
 SENTENCE = re.compile(r"[^.!?]*[A-Za-z][^.!?]*[.!?]")
 
@@ -296,8 +288,6 @@ def _sentence(text: str, chooser: random.Random) -> Optional[str]:
                 options.append(sentence)
     return chooser.choice(options) if options else None
 
-
-# Entry point ---------------------------------------------------------------------------------
 
 def extract(layout: common.Layout, selection: dict, x_posts: Dict[str, dict],
             fetch: Optional[Callable[..., bytes]] = None) -> str:

@@ -46,7 +46,7 @@ class Collector:
     def __init__(self, window: Tuple[datetime, datetime], fetch: Callable[..., bytes],
                  resolve: Callable[[str], Optional[str]]):
         self.start, self.end = window
-        self.start_date = self.start.astimezone(common.IST).date().isoformat()
+        self.start_date = common.ist_date(self.start)
         self.fetch = fetch
         self.resolve = resolve
         self.resolved: Dict[str, Optional[str]] = {}
@@ -151,7 +151,7 @@ class Collector:
             description = re.search(r'<p class="col-9[^"]*">(.*?)</p>', block, re.S)
             name = repo.group(1)
             items.append(Candidate(
-                id=f"gh:{name}", category=settings["category"], date=self.end.astimezone(common.IST).date().isoformat(),
+                id=f"gh:{name}", category=settings["category"], date=common.ist_date(self.end),
                 engagement=today, engagement_label=f"{today} stars today", author=name.split("/")[0],
                 url=f"https://github.com/{name}", text=f"{name}: {strip_tags(description.group(1)) if description else ''}",
                 source="github trending"))
@@ -244,8 +244,6 @@ class Collector:
                 url=link.strip(), text=f"{title}: {strip_tags(summary)}", source=settings["name"]))
         return items
 
-
-# Parsing helpers -----------------------------------------------------------------------------
 
 def parse_x_time(value) -> Optional[datetime]:
     try:
@@ -344,8 +342,6 @@ def line(item: Candidate) -> str:
     return common.compact(f"{item.id} | {item.date} | {item.engagement_label}{posts} | {item.author} | {item.url} | {item.text}")
 
 
-# Novelty -------------------------------------------------------------------------------------
-
 MARKER = re.compile(r"^<!-- story-id: ([a-z0-9-]+) -->$")
 LINK = re.compile(r"\]\((https?://[^)\s]+)\)")
 
@@ -371,8 +367,6 @@ def novelty(mirror: Path) -> List[str]:
             lines.append(common.compact(f"{day} | {match.group(1)} | {headline} | {url}", 200))
     return lines
 
-
-# Entry point ---------------------------------------------------------------------------------
 
 def collect(layout: common.Layout, x_results: Dict[str, dict], now: datetime,
             fetch: Optional[Callable[..., bytes]] = None,

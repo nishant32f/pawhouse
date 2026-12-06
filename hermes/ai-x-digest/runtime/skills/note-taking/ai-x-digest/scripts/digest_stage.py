@@ -153,15 +153,16 @@ def telegram_problems(mirror: Path, date: str, text: str) -> List[str]:
     quotes = [" ".join(q.split()) for q in QUOTE.findall(text)]
     if not quotes:
         problems.append("telegram.txt needs one quoted snippet from a published note")
-    elif not any(_in_notes(mirror, quote) for quote in quotes):
+    elif not _in_notes(mirror, quotes):
         problems.append("the quoted snippet in telegram.txt is not word for word in any note under /vault-mirror/public/")
     return problems
 
 
-def _in_notes(mirror: Path, quote: str) -> bool:
-    public = mirror / "public"
-    for path in public.rglob("*.md"):
-        if quote in " ".join(path.read_text(encoding="utf-8").split()):
+def _in_notes(mirror: Path, quotes: List[str]) -> bool:
+    """True when any quote appears word for word in a published note. Reads each note once."""
+    for path in (mirror / "public").rglob("*.md"):
+        text = " ".join(path.read_text(encoding="utf-8").split())
+        if any(quote in text for quote in quotes):
             return True
     return False
 
@@ -189,10 +190,9 @@ def clear_files(folder: Path) -> None:
 
 def stage(staging: Path, mirror: Path, date: str, *, test: bool = False, no_news: bool = False) -> List[str]:
     """Stage date `date`. Return the problems found; an empty list means staged."""
-    layout = common.Layout(staging, mirror, date)
-    test = test or layout.test
-    name = f"test-{date}" if test else date
-    day, work = staging / name, staging / "work" / name
+    layout = common.Layout(staging, mirror, date, test=test)
+    test, day, work = layout.test, layout.day, layout.work
+    name = day.name
     ready = day / ("READY.preview.json" if test else "READY.json")
     if not test and os.path.lexists(day / "READY.json"):
         print(f"{date} is already staged; nothing changed")
