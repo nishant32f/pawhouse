@@ -126,6 +126,17 @@ story_metadata:
         - label: September
           value: 30000
           qualifier: greater-than
+  gloss-x-import:
+    section: Reading
+    visual:
+      kind: image
+      src: https://pbs.twimg.com/amplify_video_thumb/2110385606014480384/img/Izsh3-4wJEFdJjBI.jpg
+      width: 1200
+      height: 675
+      alt: A saved Magic Ink article card in the Gloss launch demonstration.
+      caption: Saved reading in Gloss, from the launch demonstration.
+      credit: Hassan
+      source_url: https://x.com/nutlope/status/2110385721391366263
 ```
 
 ## Persistent story identity
@@ -146,6 +157,8 @@ digest_format: editorial-v2
 story_metadata:
   concrete-lead-event:
     section: Engineering
+  supporting-event:
+    section: Tools
   security-event:
     section: Verification, review and security
 ---
@@ -156,6 +169,13 @@ story_metadata:
 Opening summary, then the necessary detail.
 
 Source: [Named primary source](https://example.com/original). First-party claim.
+
+## Concrete supporting headline naming another event
+<!-- story-id: supporting-event -->
+
+Summary and detail.
+
+Source: [Named source](https://example.com/another). Community report.
 
 ## Concrete headline naming a security event
 <!-- story-id: security-event -->
