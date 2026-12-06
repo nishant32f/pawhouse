@@ -11,8 +11,11 @@ import os
 from pathlib import Path
 import re
 import socket
+import zlib
 from typing import Callable, Iterable, List, Optional, Tuple
-from urllib.parse import urlsplit
+from urllib.error import HTTPError
+from urllib.parse import urljoin, urlsplit
+import urllib.request
 
 
 IST = timezone(timedelta(hours=5, minutes=30))
@@ -236,6 +239,63 @@ class Layout:
     @property
     def write_started(self) -> Path:
         return self.work / "write-started"
+
+
+USER_AGENT = "Mozilla/5.0 (compatible; pawhouse-digest/1)"
+FETCH_TIMEOUT = 20
+FETCH_MAX_BYTES = 3 * 1024 * 1024
+
+
+class FetchRefused(Exception):
+    pass
+
+
+class _CheckedRedirects(urllib.request.HTTPRedirectHandler):
+    def __init__(self, refusal):
+        super().__init__()
+        self.refusal = refusal
+
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        reason = self.refusal(newurl)
+        if reason:
+            raise FetchRefused(f"redirect refused: {reason}")
+        return super().redirect_request(req, fp, code, msg, headers, newurl)
+
+
+class _NoRedirects(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        return None
+
+
+def http_get(url: str, *, max_bytes: int = FETCH_MAX_BYTES, accept: str = "*/*",
+             refusal: Callable[[str], Optional[str]] = url_refusal, headers: Optional[dict] = None) -> bytes:
+    """GET a public URL, checking the URL policy on the URL and on every redirect hop."""
+    reason = refusal(url)
+    if reason:
+        raise FetchRefused(reason)
+    opener = urllib.request.build_opener(_CheckedRedirects(refusal))
+    request = urllib.request.Request(url, headers={"User-Agent": USER_AGENT, "Accept": accept, **(headers or {})})
+    with opener.open(request, timeout=FETCH_TIMEOUT) as response:
+        data = response.read(max_bytes + 1)
+    if data[:2] == b"\x1f\x8b":  # some feeds send gzip even when it was not asked for
+        data = zlib.decompressobj(16 + zlib.MAX_WBITS).decompress(data, max_bytes + 1)
+    return data[:max_bytes]
+
+
+def redirect_target(url: str, refusal: Callable[[str], Optional[str]] = url_refusal) -> Optional[str]:
+    """Follow one redirect hop without fetching the target, as for t.co links."""
+    reason = refusal(url)
+    if reason:
+        raise FetchRefused(reason)
+    opener = urllib.request.build_opener(_NoRedirects())
+    request = urllib.request.Request(url, method="HEAD", headers={"User-Agent": USER_AGENT})
+    try:
+        with opener.open(request, timeout=FETCH_TIMEOUT):
+            return None
+    except HTTPError as error:
+        if error.code in (301, 302, 303, 307, 308) and error.headers.get("Location"):
+            return urljoin(url, error.headers["Location"])
+        raise
 
 
 WAKE = json.dumps({"wakeAgent": True})

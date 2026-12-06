@@ -1,0 +1,36 @@
+{
+  "x": {
+    "home": {"count": 50, "category": "builder reports", "min_likes": 20},
+    "searches": [
+      {"name": "releases", "query": "AI release OR model launch OR inference", "count": 20, "category": "official releases", "min_likes": 100},
+      {"name": "repositories", "query": "AI github OR open source agent OR reverse engineering", "count": 20, "category": "repositories", "min_likes": 50},
+      {"name": "research", "query": "AI paper OR benchmark OR interpretability", "count": 20, "category": "research", "min_likes": 50},
+      {"name": "review", "query": "code review agent OR pull request review OR PR review", "count": 20, "category": "verification, review and security", "min_likes": 20},
+      {"name": "verification", "query": "formal verification OR fuzzing OR property-based testing OR Lean proof", "count": 20, "category": "verification, review and security", "min_likes": 20},
+      {"name": "security", "query": "CVE OR vulnerability OR supply chain attack OR prompt injection", "count": 20, "category": "verification, review and security", "min_likes": 50}
+    ]
+  },
+  "hacker_news": {"url": "https://hn.algolia.com/api/v1/search?tags=front_page&hitsPerPage=40", "category": "builder reports", "min_points": 100},
+  "github_trending": {"url": "https://github.com/trending?since=daily", "category": "repositories", "min_stars_today": 100},
+  "arxiv": {
+    "max_results": 100,
+    "groups": [
+      {"categories": ["cs.SE", "cs.PL", "cs.LO", "cs.CR"], "category": "verification, review and security"},
+      {"categories": ["cs.AI", "cs.LG", "cs.CL"], "category": "research"}
+    ]
+  },
+  "github_advisories": {"url": "https://api.github.com/advisories?type=reviewed&per_page=50&sort=published&direction=desc", "category": "verification, review and security", "severities": ["critical", "high"]},
+  "cisa_kev": {"url": "https://www.cisa.gov/sites/default/files/feeds/known_exploited_vulnerabilities.json", "category": "verification, review and security"},
+  "feeds": [
+    {"name": "OpenAI", "url": "https://openai.com/news/rss.xml", "category": "official releases"},
+    {"name": "Google DeepMind", "url": "https://deepmind.google/blog/rss.xml", "category": "official releases"},
+    {"name": "Google AI", "url": "https://blog.google/innovation-and-ai/technology/ai/rss/", "category": "official releases"},
+    {"name": "Hugging Face", "url": "https://huggingface.co/blog/feed.xml", "category": "official releases"},
+    {"name": "NVIDIA Developer", "url": "https://developer.nvidia.com/blog/feed", "category": "official releases"},
+    {"name": "Microsoft Research", "url": "https://www.microsoft.com/en-us/research/feed/", "category": "research"},
+    {"name": "AWS Machine Learning", "url": "https://aws.amazon.com/blogs/machine-learning/feed/", "category": "official releases"},
+    {"name": "GitHub Changelog", "url": "https://github.blog/changelog/feed/", "category": "official releases"},
+    {"name": "Project Zero", "url": "https://projectzero.google/feed.xml", "category": "verification, review and security"},
+    {"name": "oss-security", "url": "https://seclists.org/rss/oss-sec.rss", "category": "verification, review and security"}
+  ]
+}

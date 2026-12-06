@@ -4,7 +4,10 @@ from pathlib import Path
 import re
 import sys
 import tempfile
+import threading
 import unittest
+import gzip
+from http.server import BaseHTTPRequestHandler, HTTPServer
 
 
 PACKAGE = Path(__file__).resolve().parents[1]
@@ -87,6 +90,57 @@ class UrlPolicyTest(unittest.TestCase):
     def test_refuses_host_resolving_to_private_address(self):
         resolver = lambda host: ["93.184.216.34", "192.168.86.10"]
         self.assertIsNotNone(common.url_refusal("https://example.com/", resolver=resolver))
+
+
+class _Redirector(BaseHTTPRequestHandler):
+    def do_GET(self):
+        if self.path == "/start":
+            self.send_response(302)
+            self.send_header("Location", "http://host.lima.internal/secret")
+            self.end_headers()
+        elif self.path == "/gzip":
+            self.send_response(200)
+            self.end_headers()
+            self.wfile.write(gzip.compress(b"<rss/>"))
+        else:
+            self.send_response(200)
+            self.end_headers()
+            self.wfile.write(b"ok")
+
+    do_HEAD = do_GET
+
+    def log_message(self, *args):
+        pass
+
+
+class FetchTest(unittest.TestCase):
+    def setUp(self):
+        self.server = HTTPServer(("127.0.0.1", 0), _Redirector)
+        threading.Thread(target=self.server.serve_forever, daemon=True).start()
+        self.base = f"http://127.0.0.1:{self.server.server_port}"
+        # Allow only this test server; everything else gets the real policy.
+        self.refusal = lambda url: None if url.startswith(self.base) else common.url_refusal(url)
+
+    def tearDown(self):
+        self.server.shutdown()
+
+    def test_redirect_to_private_host_is_refused(self):
+        with self.assertRaises(common.FetchRefused):
+            common.http_get(self.base + "/start", refusal=self.refusal)
+
+    def test_allowed_url_is_fetched(self):
+        self.assertEqual(common.http_get(self.base + "/page", refusal=self.refusal), b"ok")
+
+    def test_unrequested_gzip_body_is_decoded(self):
+        self.assertEqual(common.http_get(self.base + "/gzip", refusal=self.refusal), b"<rss/>")
+
+    def test_redirect_target_reads_location_without_following(self):
+        self.assertEqual(common.redirect_target(self.base + "/start", refusal=self.refusal),
+                         "http://host.lima.internal/secret")
+
+    def test_initial_url_is_checked(self):
+        with self.assertRaises(common.FetchRefused):
+            common.http_get("http://127.0.0.1:1/")
 
 
 class SafeFileTest(unittest.TestCase):
